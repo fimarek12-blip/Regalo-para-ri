@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>¡Tienes un regalo!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1e293b, #0f172a);
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      overflow: hidden;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    }
+
+    h1 {
+      font-size: clamp(1.2rem, 4.8vw, 1.55rem);
+      margin-bottom: 2rem;
+      text-align: center;
+      opacity: 0.92;
+      transition: opacity 0.4s ease;
+      max-width: 24rem;
+    }
+
+    .scene {
+      position: relative;
+      width: min(220px, 58vw);
+      height: min(220px, 58vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Caja de regalo */
+    .gift-box {
+      position: relative;
+      width: 160px;
+      height: 130px;
+      animation: wobble 2.5s infinite ease-in-out;
+      transition: transform 0.3s ease;
+    }
+
+    .gift-box:hover {
+      transform: scale(1.05);
+    }
+
+    .gift-body {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 100px;
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      border-radius: 6px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Cinta vertical */
+    .gift-body::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 100%;
+      background: linear-gradient(90deg, #fbbf24, #f59e0b);
+    }
+
+    /* Tapa */
+    .gift-lid {
+      position: absolute;
+      top: 10px;
+      left: -8px;
+      width: 176px;
+      height: 36px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      border-radius: 6px;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.35);
+      z-index: 2;
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+    }
+
+    .gift-lid::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 100%;
+      background: linear-gradient(90deg, #fbbf24, #f59e0b);
+    }
+
+    /* Lazo */
+    .bow {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 26px;
+      z-index: 3;
+    }
+
+    .bow::before,
+    .bow::after {
+      content: "";
+      position: absolute;
+      width: 28px;
+      height: 26px;
+      border: 6px solid #fbbf24;
+      border-radius: 50% 50% 0 50%;
+    }
+
+    .bow::before {
+      left: 0;
+      transform: rotate(35deg);
+    }
+
+    .bow::after {
+      right: 0;
+      transform: scaleX(-1) rotate(35deg);
+    }
+
+    /* Estado abierto */
+    .scene.opened .gift-box {
+      animation: none;
+    }
+
+    .scene.opened .gift-lid {
+      transform: translate(80px, -160px) rotate(45deg);
+      opacity: 0;
+    }
+
+    .scene.opened .gift-body {
+      opacity: 0;
+      transform: scale(0.8) translateY(30px);
+      transition: opacity 0.5s ease 0.2s, transform 0.5s ease 0.2s;
+    }
+
+    /* Contenedor de la sorpresa (ajustado a 1000x1000 y móvil) */
+    .surprise {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.2);
+      opacity: 0;
+      pointer-events: none;
+      width: min(92vw, 68dvh, 520px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s,
+                  opacity 0.5s ease 0.25s;
+      z-index: 10;
+    }
+
+    .scene.opened ~ .surprise {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .surprise-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 3px solid #fbbf24;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    .surprise-card picture,
+    .surprise-card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Degradado suave para que el texto encima se lea siempre bien */
+    .surprise-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(15, 23, 42, 0.78) 0%,
+        rgba(15, 23, 42, 0.22) 38%,
+        rgba(15, 23, 42, 0.12) 65%,
+        rgba(15, 23, 42, 0.55) 100%
+      );
+      pointer-events: none;
+    }
+
+    .surprise-caption {
+      position: absolute;
+      top: clamp(12px, 4%, 24px);
+      left: clamp(12px, 4%, 24px);
+      right: clamp(12px, 4%, 24px);
+      z-index: 2;
+      text-align: center;
+      font-size: clamp(1rem, 4.4vw, 1.55rem);
+      line-height: 1.25;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+
+    .btn-reset {
+      padding: 11px 24px;
+      border: none;
+      border-radius: 999px;
+      background: #fbbf24;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.4);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-reset:hover {
+      background: #f59e0b;
+      transform: translateY(-2px);
+    }
+
+    /* Confeti */
+    .confetti {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 20;
+      animation: explode 1.2s ease-out forwards;
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(-4deg); }
+      30% { transform: rotate(4deg); }
+      45% { transform: rotate(-2deg); }
+      60% { transform: rotate(2deg); }
+      75% { transform: rotate(0deg); }
+    }
+
+    @keyframes explode {
+      0% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1 id="title">Klikni na dárek pro jeho otevření! 🎁</h1>
+
+  <div class="scene" id="giftScene" title="Haz clic para abrir">
+    <div class="gift-box">
+      <div class="gift-lid">
+        <div class="bow"></div>
+      </div>
+      <div class="gift-body"></div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- TU IMAGEN 1000x1000 (.AVIF) Y TEXTO ENCIMA   -->
+  <!-- ============================================ -->
+  <div class="surprise" id="surprise">
+    <div class="surprise-card">
+      <picture>
+        <source srcset="imagenes/Regalo.avif" type="image/avif" />
+        <img src="imagenes/Regalo.avif" alt="¡Sorpresa!" width="1000" height="1000" />
+      </picture>
+      <p class="surprise-caption">Autorádio pro vůz Kia Ceed 2007 s Apple CarPlay, zachováním funkčnosti multifunkčního volantu a navigací! 🎉</p>
+    </div>
+    <button class="btn-reset" id="resetBtn">Znovu zavřít</button>
+  </div>
+
+  <script>
+    const scene = document.getElementById("giftScene");
+    const title = document.getElementById("title");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function createConfetti() {
+      const colors = ["#fbbf24", "#f43f5e", "#38bdf8", "#4ade80", "#a78bfa", "#ffffff"];
+      for (let i = 0; i < 65; i++) {
+        const piece = document.createElement("div");
+        piece.classList.add("confetti");
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 120 + Math.random() * 260;
+        const tx = Math.cos(angle) * distance + "px";
+        const ty = Math.sin(angle) * distance + "px";
+        const rot = (Math.random() * 720 - 360) + "deg";
+
+        piece.style.setProperty("--tx", tx);
+        piece.style.setProperty("--ty", ty);
+        piece.style.setProperty("--rot", rot);
+        piece.style.width = (6 + Math.random() * 8) + "px";
+        piece.style.height = (6 + Math.random() * 8) + "px";
+
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1250);
+      }
+    }
+
+    scene.addEventListener("click", () => {
+      if (scene.classList.contains("opened")) return;
+      scene.classList.add("opened");
+      title.style.opacity = "0";
+      createConfetti();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      scene.classList.remove("opened");
+      title.style.opacity = "0.92";
+    });
+  </script>
+
+</body>
+</html>
+</body>
+</html>
